@@ -32,7 +32,7 @@ local function update_tabline()
   pending = true
   vim.schedule(function()
     pending = false
-    if overleaf_active() then
+    if overleaf_active() or vim.b.overleaf_preview then
       previous_tabline = previous_tabline or vim.o.showtabline
       vim.o.showtabline = 0
     elseif previous_tabline then
@@ -50,7 +50,7 @@ update_tabline()
 
 vim.api.nvim_create_autocmd('User', {
   group = vim.api.nvim_create_augroup('OverleafStatusline', { clear = true }),
-  pattern = 'OverleafPresence',
+  pattern = { 'OverleafPresence', 'OverleafAgentChanged' },
   callback = function()
     require('lualine').refresh { place = { 'statusline' } }
   end,
@@ -98,6 +98,17 @@ require('lualine').setup {
         overleaf_status,
         cond = overleaf_active,
         icon = { '●', color = 'DiagnosticOk' },
+      },
+      {
+        function()
+          return vim.b.overleaf_agent or ''
+        end,
+        cond = overleaf_active,
+        color = function()
+          if (vim.b.overleaf_agent or ''):match 'auto$' then
+            return 'DiagnosticWarn'
+          end
+        end,
       },
     },
     lualine_x = { 'encoding', 'fileformat', 'filetype' },

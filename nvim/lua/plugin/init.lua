@@ -13,6 +13,7 @@ require('lazy').setup {
   R 'neo-tree',
   R 'tracker',
   R 'vimtex',
+  R 'overleaf',
   R 'alpha',
   R 'lean',
   R 'render-markdown',

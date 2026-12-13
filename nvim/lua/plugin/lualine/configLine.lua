@@ -2,6 +2,26 @@ local function overleaf_active()
   return vim.bo.buftype == 'acwrite' and (vim.b.overleaf_root ~= nil or vim.api.nvim_buf_get_name(0):match '^overleaf://live/' ~= nil)
 end
 
+local function overleaf_status()
+  local names = vim.b.overleaf_collaborators or {}
+  if #names == 0 then
+    return 'Overleaf'
+  end
+  local shown = {}
+  local width = vim.api.nvim_win_get_width(0)
+  for i = 1, math.min(#names, width >= 95 and 2 or 1) do
+    local short = names[i]:match '^%S+' or names[i]
+    local limit = width >= 80 and 12 or 6
+    if vim.fn.strchars(short) > limit then
+      short = vim.fn.strcharpart(short, 0, limit - 1) .. '…'
+    end
+    -- Names are plain text, never statusline format directives.
+    shown[i] = short:gsub('%%', '%%%%')
+  end
+  local more = #names > #shown and (' +' .. (#names - #shown)) or ''
+  return 'Overleaf · ' .. table.concat(shown, ', ') .. more
+end
+
 -- Overleaf marks the live buffer after entering its tab. Wait for that
 -- setup to finish and ignore temporary buffers used by other plugins.
 local previous_tabline, pending
@@ -27,6 +47,14 @@ vim.api.nvim_create_autocmd({ 'BufEnter', 'WinEnter', 'TabEnter', 'FileType' }, 
   callback = update_tabline,
 })
 update_tabline()
+
+vim.api.nvim_create_autocmd('User', {
+  group = vim.api.nvim_create_augroup('OverleafStatusline', { clear = true }),
+  pattern = 'OverleafPresence',
+  callback = function()
+    require('lualine').refresh { place = { 'statusline' } }
+  end,
+})
 
 require('lualine').setup {
   options = {
@@ -67,9 +95,7 @@ require('lualine').setup {
     lualine_c = {
       'filename',
       {
-        function()
-          return 'Overleaf'
-        end,
+        overleaf_status,
         cond = overleaf_active,
         icon = { '●', color = 'DiagnosticOk' },
       },

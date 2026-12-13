@@ -3,6 +3,13 @@ local function overleaf_active()
 end
 
 local function overleaf_status()
+  local state = vim.b.overleaf_file_status
+  if state then
+    if vim.bo.modified and state ~= 'paused' and state ~= 'saving' then
+      state = 'queued'
+    end
+    return 'Overleaf · ' .. state
+  end
   local names = vim.b.overleaf_collaborators or {}
   if #names == 0 then
     return 'Overleaf'
@@ -25,6 +32,16 @@ end
 -- Overleaf marks the live buffer after entering its tab. Wait for that
 -- setup to finish and ignore temporary buffers used by other plugins.
 local previous_tabline, pending
+local function overleaf_tree()
+  if vim.bo.filetype == 'neo-tree' then
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      if vim.b[vim.api.nvim_win_get_buf(win)].overleaf_root then
+        return true
+      end
+    end
+  end
+end
+
 local function update_tabline()
   if pending then
     return
@@ -32,7 +49,7 @@ local function update_tabline()
   pending = true
   vim.schedule(function()
     pending = false
-    if overleaf_active() or vim.b.overleaf_preview then
+    if overleaf_active() or vim.b.overleaf_preview or overleaf_tree() then
       previous_tabline = previous_tabline or vim.o.showtabline
       vim.o.showtabline = 0
     elseif previous_tabline then
@@ -98,6 +115,11 @@ require('lualine').setup {
         overleaf_status,
         cond = overleaf_active,
         icon = { '●', color = 'DiagnosticOk' },
+        color = function()
+          if vim.b.overleaf_file_status == 'paused' then
+            return 'DiagnosticWarn'
+          end
+        end,
       },
       {
         function()

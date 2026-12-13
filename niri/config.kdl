@@ -311,3 +311,14 @@ include "dms/binds.kdl"
 include "dms/outputs.kdl"
 include "dms/cursor.kdl"
 include "dms/windowrules.kdl"
+
+// The Neovim launcher gives its dedicated Vivaldi profile this app ID.
+window-rule {
+    match app-id="^overleaf-live$"
+    open-focused false
+    open-floating false
+    open-fullscreen false
+    open-maximized false
+    open-maximized-to-edges false
+    default-column-width { proportion 0.5; }
+}
